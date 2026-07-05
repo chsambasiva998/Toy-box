@@ -169,7 +169,7 @@ function AuthScreen() {
 
 function Store({ session }) {
   const userId = session.user.id;
-  const isAdmin = session.user.email === ch.sambasiva998@gmail.com;
+  const isAdmin = session.user.email === ADMIN_EMAIL;
   const [tab, setTab] = useState("shop");
   const [query, setQuery] = useState("");
   const [activeOcc, setActiveOcc] = useState("birthday");
