@@ -1,0 +1,63 @@
+name: Import latest Vercel deployment
+
+on:
+  workflow_dispatch:
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Authenticate Vercel (configure token)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          # ensure VERCEL_TOKEN is present
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "VERCEL_TOKEN is empty"; exit 1
+          fi
+          # configure for non-interactive usage
+          echo "VERCEL_TOKEN=$VERCEL_TOKEN" > vercel.env
+          chmod 600 vercel.env
+
+      - name: Pull latest Vercel project/deployment
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          # Replace <your-vercel-project> below with the Vercel project name (or use the deployment URL if needed)
+          # Example: vercel pull my-project --yes --output ./vercel-latest
+          # If you are unsure of the project name, put the deployment URL shown in Vercel as the argument.
+          vercel pull "<REPLACE_WITH_VERCEL_PROJECT_OR_URL>" --yes --output ./vercel-latest || true
+          ls -la vercel-latest || true
+
+      - name: Copy pulled files into repo working directory
+        run: |
+          # create import branch and copy files
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b import/vercel-latest
+          # remove existing tracked files (but keep .github and .git)
+          git rm -rf --ignore-unmatch . || true
+          # copy pulled files into repo (ignore .vercel)
+          rsync -av --delete --exclude='.vercel' ./vercel-latest/ ./
+          # ensure we didn't accidentally copy a .git directory
+          rm -rf .git || true
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Import latest Vercel deployment"
+            git push --set-upstream origin import/vercel-latest
+          fi
