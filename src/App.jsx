@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import QRCode from "qrcode";
 import { supabase } from "./supabaseClient";
+import { Analytics } from '@vercel/analytics/react';
 
 /* ============================================================
    VAAYANAM — "A Telugu Way of Giving Love and Respect"
@@ -123,7 +124,12 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
   if (!ready) return <div style={S.center}><Loader2 className="spin" size={32} color="#C1432E" /></div>;
-  return session ? <Store session={session} /> : <AuthScreen />;
+  return (
+    <>
+      {session ? <Store session={session} /> : <AuthScreen />}
+      <Analytics />
+    </>
+  );
 }
 
 function AuthScreen() {
