@@ -36,6 +36,10 @@ jobs:
         run: |
           # Using the deployment URL you provided as the pull target
           vercel pull "https://toy-4y4aavjf0-chsambasiva998s-projects.vercel.app" --yes --output ./vercel-latest || true
+          # Replace <your-vercel-project> below with the Vercel project name (or use the deployment URL if needed)
+          # Example: vercel pull my-project --yes --output ./vercel-latest
+          # If you are unsure of the project name, put the deployment URL shown in Vercel as the argument.
+          vercel pull "toy-box" --yes --output ./vercel-latest || true
           ls -la vercel-latest || true
 
       - name: Copy pulled files into repo working directory
