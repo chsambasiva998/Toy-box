@@ -24,11 +24,9 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          # ensure VERCEL_TOKEN is present
           if [ -z "$VERCEL_TOKEN" ]; then
             echo "VERCEL_TOKEN is empty"; exit 1
           fi
-          # configure for non-interactive usage
           echo "VERCEL_TOKEN=$VERCEL_TOKEN" > vercel.env
           chmod 600 vercel.env
 
@@ -36,24 +34,20 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          # Replace <your-vercel-project> below with the Vercel project name (or use the deployment URL if needed)
-          # Example: vercel pull my-project --yes --output ./vercel-latest
-          # If you are unsure of the project name, put the deployment URL shown in Vercel as the argument.
-          vercel pull "<REPLACE_WITH_VERCEL_PROJECT_OR_URL>" --yes --output ./vercel-latest || true
+          # Using the deployment URL you provided as the pull target
+          vercel pull "https://toy-4y4aavjf0-chsambasiva998s-projects.vercel.app" --yes --output ./vercel-latest || true
           ls -la vercel-latest || true
 
       - name: Copy pulled files into repo working directory
         run: |
-          # create import branch and copy files
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b import/vercel-latest
-          # remove existing tracked files (but keep .github and .git)
-          git rm -rf --ignore-unmatch . || true
+          # remove all tracked files but preserve .git and .github directory
+          git ls-files -z | xargs -0 -r git rm -f
           # copy pulled files into repo (ignore .vercel)
           rsync -av --delete --exclude='.vercel' ./vercel-latest/ ./
-          # ensure we didn't accidentally copy a .git directory
-          rm -rf .git || true
+          # stage and commit
           git add -A
           if git diff --cached --quiet; then
             echo "No changes to commit"
